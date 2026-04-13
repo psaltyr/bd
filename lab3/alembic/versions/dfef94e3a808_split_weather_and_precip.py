@@ -27,7 +27,27 @@ def upgrade() -> None:
         sa.Column('humidity', sa.Integer()),
         sa.Column('cloud', sa.Integer()),
         sa.Column('condition_text', sa.String(255)),
+        sa.Column('is_good_to_go', sa.Boolean())
     )
+
+    op.execute("""
+        INSERT INTO precipitations (weather_data_id, precip_mm, humidity, cloud, condition_text, is_good_to_go)
+        SELECT 
+            id, 
+            precip_mm, 
+            humidity, 
+            cloud, 
+            condition_text,
+            CASE 
+                WHEN precip_mm > 0.5 
+                     OR condition_text ILIKE '%Rain%' 
+                     OR condition_text ILIKE '%Thunderstorm%' 
+                     OR condition_text ILIKE '%Snow%'
+                THEN false 
+                ELSE true 
+            END
+        FROM weather_data;
+    """)
 
     op.drop_column('weather_data', 'precip_mm')
     op.drop_column('weather_data', 'humidity')
@@ -42,12 +62,13 @@ def downgrade() -> None:
     op.add_column('weather_data', sa.Column('condition_text', sa.String(255)))
     
     op.execute("""
-        UPDATE weather_data SET 
-        precip_mm = p.precip_mm, 
-        humidity = p.humidity, 
-        cloud = p.cloud, 
-        condition_text = p.condition_text
-        FROM precipitations p WHERE weather_data.id = p.weather_data_id
+        UPDATE weather_data w
+        SET precip_mm = p.precip_mm,
+            humidity = p.humidity,
+            cloud = p.cloud,
+            condition_text = p.condition_text
+        FROM precipitations p
+        WHERE w.id = p.weather_data_id;
     """)
     
     op.drop_table('precipitations')

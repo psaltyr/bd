@@ -20,12 +20,13 @@ class Precipitation(Base):
     __tablename__ = 'precipitations'
 
     id = Column(Integer, primary_key=True, autoincrement=True)
-    
     weather_data_id = Column(Integer, ForeignKey('weather_data.id'))
-    
+
     precip_mm = Column(Float)
     humidity = Column(Integer)
     cloud = Column(Integer)
     condition_text = Column(String(255))
+    
+    is_good_to_go = Column(Boolean)
 
     weather = relationship("WeatherData", back_populates="precipitations")
